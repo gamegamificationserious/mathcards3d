@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathCards 3D - Cálculo Multivariable</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a1a;
+            overflow: hidden;
+            height: 100vh;
+            perspective: 1200px;
+            user-select: none;
+        }
+
+        /* MENÚ INICIAL */
+        #menuInicial {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(ellipse at center, #1a1a3e, #0a0a1a);
+            z-index: 1000;
+            color: white;
+        }
+
+        #menuInicial h1 {
+            font-size: 4.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 60px rgba(79, 172, 254, 0.3);
+            letter-spacing: 3px;
+        }
+
+        #menuInicial .subtitle {
+            font-size: 1.2rem;
+            color: #8899bb;
+            margin-bottom: 50px;
+            letter-spacing: 8px;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 350px;
+        }
+
+        .menu-btn {
+            padding: 18px 35px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-btn::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            transform: scale(0);
+            transition: transform 0.6s;
+        }
+
+        .menu-btn:hover::before {
+            transform: scale(1);
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-5px) scale(1.03);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .menu-btn.normal {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .menu-btn.normal:hover {
+            box-shadow: 0 0 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .menu-btn.extremo {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .menu-btn.extremo:hover {
+            box-shadow: 0 0 40px rgba(245, 87, 108, 0.4);
+        }
+
+        .menu-btn .icon {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+
+        .menu-btn .desc {
+            display: block;
+            font-size: 0.7rem;
+            opacity: 0.7;
+            font-weight: normal;
+            margin-top: 5px;
+            letter-spacing: 1px;
+        }
+
+        /* JUEGO */
+        #juego {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: #0a0a1a;
+            overflow: auto;
+        }
+
+        /* VISOR 3D DE FUNCIONES */
+        #visor3D {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 420px;
+            height: 420px;
+            background: rgba(0,0,0,0.85);
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            z-index: 50;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            display: none;
+        }
+
+        #visor3D canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #visor3D .btn-cerrar-grafica {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 5;
+            padding: 8px 14px;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.25s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        #visor3D .btn-cerrar-grafica:hover {
+            background: rgba(245,87,108,0.25);
+            border-color: rgba(245,87,108,0.5);
+            transform: scale(1.05);
+        }
+
+        #visor3D .info-funcion {
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #aabbdd;
+            font-size: 0.85rem;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            backdrop-filter: blur(5px);
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.5px;
+        }
+
+        /* PLANO CARTESIANO DE FONDO */
+        .plano-fondo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.08;
+        }
+
+        /* CARTAS */
+        .contenedor-cartas {
+            position: absolute;
+            top: 80px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 30px;
+            display: grid;
+            gap: 25px;
+            justify-items: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .carta {
+            width: 160px;
+            height: 200px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            cursor: pointer;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .carta:hover:not(.emparejada) {
+            transform: translateY(-6px) scale(1.03);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+
+        .carta.volteada {
+            transform: rotateY(180deg);
+        }
+
+        .carta.emparejada {
+            transform: rotateY(180deg) scale(1.06);
+            box-shadow: 0 0 50px rgba(79, 172, 254, 0.3);
+            pointer-events: none;
+        }
+
+        .carta .cara {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.08);
+        }
+
+        .carta .cara.frente {
+            background: linear-gradient(145deg, #1a1a3e, #2a2a5e);
+            color: white;
+            transform: rotateY(0deg);
+            border-color: rgba(79, 172, 254, 0.2);
+        }
+
+        .carta .cara.frente .icono {
+            font-size: 2.8rem;
+            opacity: 0.3;
+            margin-bottom: 10px;
+        }
+
+        .carta .cara.frente .texto {
+            font-size: 0.75rem;
+            opacity: 0.4;
+            letter-spacing: 1px;
+        }
+
+        .carta .cara.trasera {
+            background: linear-gradient(145deg, #1a2a4e, #0a1a3e);
+            color: white;
+            transform: rotateY(180deg);
+            border-color: rgba(79, 172, 254, 0.15);
+            padding: 20px;
+        }
+
+        .carta .cara.trasera .nombre {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #4facfe;
+            margin-bottom: 6px;
+            line-height: 1.2;
+        }
+
+        .carta .cara.trasera .formula {
+            font-size: 1.2rem;
+            color: #00f2fe;
+            font-weight: bold;
+            margin: 6px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .carta .cara.trasera .tipo {
+            font-size: 0.7rem;
+            color: #8899bb;
+            margin-top: 4px;
+            padding: 2px 10px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .carta .cara.trasera .btn-ver {
+            margin-top: 10px;
+            padding: 5px 14px;
+            background: rgba(79, 172, 254, 0.15);
+            border: 1px solid rgba(79, 172, 254, 0.25);
+            border-radius: 20px;
+            color: #4facfe;
+            font-size: 0.65rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .carta .cara.trasera .btn-ver:hover {
+            background: rgba(79, 172, 254, 0.3);
+            transform: scale(1.05);
+        }
+
+        /* UI */
+        .ui-juego {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            color: white;
+            padding: 12px 25px;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(15px);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .ui-juego .info {
+            display: flex;
+            gap: 25px;
+            font-size: 0.95rem;
+            flex-wrap: wrap;
+        }
+
+        .ui-juego .info .label {
+            color: #8899bb;
+        }
+
+        .ui-juego .info .valor {
+            color: #4facfe;
+            font-weight: bold;
+            font-size: 1.05rem;
+        }
+
+        .ui-juego .botones-ui {
+            display: flex;
+            gap: 10px;
+        }
+
+        .ui-juego .botones-ui button {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.85rem;
+        }
+
+        .ui-juego .botones-ui button:hover {
+            background: rgba(255,255,255,0.1);
+            transform: scale(1.05);
+        }
+
+        /* MENÚ PAUSA */
+        #menuPausa {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            z-index: 500;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+        }
+
+        #menuPausa.active {
+            display: flex;
+        }
+
+        #menuPausa h2 {
+            font-size: 3rem;
+            margin-bottom: 30px;
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        #menuPausa .menu-buttons {
+            width: 220px;
+        }
+
+        /* NOTIFICACIONES */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(20px);
+            color: white;
+            padding: 40px 60px;
+            border-radius: 25px;
+            border: 2px solid rgba(79,172,254,0.2);
+            z-index: 999;
+            text-align: center;
+            display: none;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+            max-width: 90%;
+        }
+
+        .toast .emoji {
+            font-size: 4rem;
+            display: block;
+            margin-bottom: 15px;
+        }
+        .toast .title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4facfe;
+        }
+        .toast .sub {
+            font-size: 1rem;
+            color: #8899bb;
+            margin-top: 10px;
+        }
+        .toast .btn-toast {
+            margin-top: 20px;
+            padding: 10px 30px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .toast .btn-toast:hover {
+            transform: scale(1.05);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .contenedor-cartas {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 15px;
+                padding: 20px;
+                padding-bottom: 320px;
+                top: 100px;
+            }
+            .carta {
+                width: 120px;
+                height: 160px;
+            }
+            #menuInicial h1 {
+                font-size: 2.5rem;
+            }
+            .ui-juego {
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+            .ui-juego .info {
+                gap: 12px;
+                font-size: 0.8rem;
+            }
+            #visor3D {
+                width: 280px;
+                height: 280px;
+                bottom: 15px;
+                left: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .contenedor-cartas {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                padding: 10px;
+                padding-bottom: 240px;
+                top: 120px;
+            }
+            .carta {
+                width: 100px;
+                height: 135px;
+            }
+            .carta .cara.trasera .formula {
+                font-size: 0.85rem;
+            }
+            .menu-buttons {
+                width: 280px;
+            }
+            #visor3D {
+                width: 200px;
+                height: 200px;
+                bottom: 10px;
+                left: 10px;
+            }
+            #menuInicial h1 {
+                font-size: 2rem;
+            }
+            .ui-juego .info {
+                font-size: 0.7rem;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MENÚ INICIAL -->
+    <div id="menuInicial">
+        <h1>📐 MathCards 3D</h1>
+        <p class="subtitle">✦ CÁLCULO MULTIVARIABLE ✦</p>
+        <div class="menu-buttons">
+            <button class="menu-btn normal" onclick="iniciarJuego('normal')">
+                <span class="icon">🎯</span> MODO NORMAL
+                <span class="desc">📊 Empareja 2 cartas: Fórmula + Imagen 3D</span>
+            </button>
+            <button class="menu-btn extremo" onclick="iniciarJuego('experto')">
+                <span class="icon">🔥</span> MODO EXTREMO
+                <span class="desc">📐 Empareja 3 cartas: Nombre + Fórmula + Imagen 3D</span>
+            </button>
+        </div>
+        <p style="margin-top: 40px; color: rgba(255,255,255,0.15); font-size: 0.75rem; letter-spacing: 1px;">
+            🖱️ Haz clic en una carta para consultar la representación 3D
+        </p>
+    </div>
+
+    <!-- JUEGO -->
+    <div id="juego">
+        <!-- Fondo de plano cartesiano -->
+        <canvas id="planoFondo" class="plano-fondo"></canvas>
+
+        <!-- Visor 3D -->
+        <div id="visor3D">
+            <canvas id="canvas3D"></canvas>
+            <button class="btn-cerrar-grafica" onclick="cerrarGrafica()">✕ Cerrar</button>
+            <div class="info-funcion" id="infoFuncion3D">Selecciona una carta para ver su gráfica 3D</div>
+        </div>
+
+        <!-- UI -->
+        <div class="ui-juego">
+            <div class="info">
+                <div><span class="label">⏱️</span> <span class="valor" id="timerDisplay">00:00</span></div>
+                <div><span class="label">⭐</span> <span class="valor" id="puntosDisplay">0</span></div>
+                <div><span class="label">🎯</span> <span class="valor" id="parejasDisplay">0/0</span></div>
+                <div><span class="label">❌</span> <span class="valor" id="intentosDisplay">0</span></div>
+                <div><span class="label">📊</span> <span class="valor" id="modoDisplay">Normal</span></div>
+            </div>
+            <div class="botones-ui">
+                <button onclick="pausarJuego()">⏸️ Pausa</button>
+                <button onclick="reiniciarNivel()">🔄 Reiniciar</button>
+            </div>
+        </div>
+
+        <!-- Contenedor Cartas -->
+        <div class="contenedor-cartas" id="contenedorCartas"></div>
+
+        <!-- MENÚ PAUSA -->
+        <div id="menuPausa">
+            <h2>⏸️ PAUSA</h2>
+            <div class="menu-buttons">
+                <button class="menu-btn normal" onclick="reanudarJuego()">▶️ Continuar</button>
+                <button class="menu-btn normal" onclick="reiniciarNivel()">🔄 Reiniciar</button>
+                <button class="menu-btn extremo" onclick="volverInicio()">🏠 Volver al Inicio</button>
+            </div>
+        </div>
+
+        <!-- TOAST NOTIFICACIÓN -->
+        <div class="toast" id="toast">
+            <span class="emoji" id="toastEmoji">🎉</span>
+            <div class="title" id="toastTitle">¡Completaste el juego!</div>
+            <div class="sub" id="toastSub"></div>
+            <button class="btn-toast" onclick="volverInicio()">🏠 Volver al Inicio</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // ===================== DATOS DE FUNCIONES =====================
+        const FUNCIONES = [
+            {
+                nombre: "Paraboloide Elíptico",
+                formula: "z = x² + y²",
+                ecuacion: (x, y) => x*x + y*y,
+                color: "#4facfe",
+                tipo: "Convexa"
+            },
+            {
+                nombre: "Silla de Montar",
+                formula: "z = x² - y²",
+                ecuacion: (x, y) => x*x - y*y,
+                color: "#f5576c",
+                tipo: "Hiperbólica"
+            },
+            {
+                nombre: "Onda Senoidal",
+                formula: "z = sen(x) + cos(y)",
+                ecuacion: (x, y) => Math.sin(x) + Math.cos(y),
+                color: "#00f2fe",
+                tipo: "Ondulada"
+            },
+            {
+                nombre: "Pirámide Cuadrada",
+                formula: "z = |x| + |y|",
+                ecuacion: (x, y) => Math.abs(x) + Math.abs(y),
+                color: "#f093fb",
+                tipo: "No diferenciable"
+            },
+            {
+                nombre: "Campana Gaussiana",
+                formula: "z = e^(-(x²+y²))",
+                ecuacion: (x, y) => Math.exp(-(x*x + y*y)),
+                color: "#43e97b",
+                tipo: "Simétrica"
+            },
+            {
+                nombre: "Cilindro Parabólico",
+                formula: "z = x² + y",
+                ecuacion: (x, y) => x*x + y,
+                color: "#fa709a",
+                tipo: "Cilíndrica"
+            },
+            {
+                nombre: "Onda Circular",
+                formula: "z = cos(x²+y²)",
+                ecuacion: (x, y) => Math.cos(x*x + y*y),
+                color: "#fee140",
+                tipo: "Ondulada"
+            },
+            {
+                nombre: "Rosenbrock",
+                formula: "z = (1-x)² + 100(y-x²)²",
+                ecuacion: (x, y) => (1-x)*(1-x) + 100*(y-x*x)*(y-x*x),
+                color: "#ff6b6b",
+                tipo: "Compleja"
+            }
+        ];
+
+        // ===================== ESTADO DEL JUEGO =====================
+        let estadoJuego = {
+            dificultad: 'normal',
+            cartas: [],
+            seleccionadas: [],
+            emparejadas: 0,
+            totalParejas: 0,
+            puntos: 0,
+            tiempo: 0,
+            intentos: 0,
+            timerInterval: null,
+            pausado: false,
+            juegoActivo: false,
+            esperando: false
+        };
+
+        let cartasElementos = [];
+        let visor3D = null;
+        let graficaActual = null;
+
+        // ===================== VISOR 3D (Three.js) =====================
+        class Visor3D {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.container = document.getElementById('visor3D');
+                
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x0a0a1a);
+
+                const aspect = this.container.clientWidth / this.container.clientHeight;
+                this.camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 50);
+                this.camera.position.set(4.5, 3.5, 6);
+                this.camera.lookAt(0, 0, 0);
+
+                this.renderer = new THREE.WebGLRenderer({
+                    canvas: this.canvas,
+                    antialias: true
+                });
+                this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+                this.controls = {
+                    isDragging: false,
+                    previousMousePosition: { x: 0, y: 0 },
+                    theta: 0.6,
+                    phi: 0.8,
+                    distance: 7
+                };
+
+                // Luces mejoradas
+                const ambientLight = new THREE.AmbientLight(0x404060, 0.6);
+                this.scene.add(ambientLight);
+
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+                directionalLight.position.set(5, 10, 7);
+                this.scene.add(directionalLight);
+
+                const directionalLight2 = new THREE.DirectionalLight(0x4facfe, 0.4);
+                directionalLight2.position.set(-5, -3, 5);
+                this.scene.add(directionalLight2);
+
+                const backLight = new THREE.DirectionalLight(0x00f2fe, 0.3);
+                backLight.position.set(0, 0, -8);
+                this.scene.add(backLight);
+
+                this.createGrid();
+                this.createAxes();
+                this.setupControls();
+                this.animate();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            createGrid() {
+                const gridHelper = new THREE.GridHelper(6, 12, 0x4facfe, 0x2a3a6e);
+                gridHelper.material.opacity = 0.25;
+                gridHelper.material.transparent = true;
+                this.scene.add(gridHelper);
+            }
+
+            createAxes() {
+                const axesHelper = new THREE.AxesHelper(3.2);
+                this.scene.add(axesHelper);
+            }
+
+            setupControls() {
+                const canvas = this.canvas;
+
+                canvas.addEventListener('mousedown', (e) => {
+                    this.controls.isDragging = true;
+                    this.controls.previousMousePosition = { x: e.clientX, y: e.clientY };
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!this.controls.isDragging) return;
+                    const deltaX = e.clientX - this.controls.previousMousePosition.x;
+                    const deltaY = e.clientY - this.controls.previousMousePosition.y;
+                    this.controls.theta += deltaX * 0.008;
+                    this.controls.phi += deltaY * 0.008;
+                    this.controls.phi = Math.max(0.1, Math.min(Math.PI - 0.1, this.controls.phi));
+                    this.controls.previousMousePosition = { x: e.clientX, y: e.clientY };
+                    this.updateCameraPosition();
+                });
+
+                window.addEventListener('mouseup', () => { this.controls.isDragging = false; });
+
+                let touchStart = null;
+                canvas.addEventListener('touchstart', (e) => {
+                    const touch = e.touches[0];
+                    touchStart = { x: touch.clientX, y: touch.clientY };
+                }, { passive: true });
+
+                canvas.addEventListener('touchmove', (e) => {
+                    if (!touchStart) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const deltaX = touch.clientX - touchStart.x;
+                    const deltaY = touch.clientY - touchStart.y;
+                    this.controls.theta += deltaX * 0.008;
+                    this.controls.phi += deltaY * 0.008;
+                    this.controls.phi = Math.max(0.1, Math.min(Math.PI - 0.1, this.controls.phi));
+                    touchStart = { x: touch.clientX, y: touch.clientY };
+                    this.updateCameraPosition();
+                }, { passive: false });
+
+                canvas.addEventListener('touchend', () => { touchStart = null; }, { passive: true });
+
+                canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    this.controls.distance += e.deltaY * 0.01;
+                    this.controls.distance = Math.max(3, Math.min(12, this.controls.distance));
+                    this.updateCameraPosition();
+                }, { passive: false });
+            }
+
+            updateCameraPosition() {
+                const { theta, phi, distance } = this.controls;
+                this.camera.position.x = distance * Math.sin(phi) * Math.cos(theta);
+                this.camera.position.y = distance * Math.cos(phi);
+                this.camera.position.z = distance * Math.sin(phi) * Math.sin(theta);
+                this.camera.lookAt(0, 0, 0);
+            }
+
+            resize() {
+                const width = this.container.clientWidth;
+                const height = this.container.clientHeight;
+                if (width > 0 && height > 0) {
+                    this.camera.aspect = width / height;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(width, height);
+                }
+            }
+
+            mostrarFuncion(funcionData) {
+                if (this.graficaActual) {
+                    this.scene.remove(this.graficaActual);
+                    this.graficaActual.geometry.dispose();
+                    this.graficaActual.material.dispose();
+                    this.graficaActual = null;
+                }
+
+                const { ecuacion, color, nombre, formula } = funcionData;
+                const geometry = new THREE.BufferGeometry();
+                const vertices = [];
+                const colors = [];
+                const indices = [];
+                const size = 50;
+                const range = 2.8;
+
+                const colorObj = new THREE.Color(color);
+                const colorBase = colorObj.clone();
+
+                for (let i = 0; i <= size; i++) {
+                    for (let j = 0; j <= size; j++) {
+                        const x = (i / size - 0.5) * range * 2;
+                        const y = (j / size - 0.5) * range * 2;
+                        let z = ecuacion(x, y);
+                        
+                        if (z > 4) z = 4;
+                        if (z < -4) z = -4;
+                        if (!isFinite(z)) z = 0;
+                        
+                        vertices.push(x, z, y);
+                        
+                        const heightFactor = (z + 4) / 8;
+                        const c = colorBase.clone().lerp(new THREE.Color(0xffffff), heightFactor * 0.4);
+                        colors.push(c.r, c.g, c.b);
+                    }
+                }
+
+                for (let i = 0; i < size; i++) {
+                    for (let j = 0; j < size; j++) {
+                        const a = i * (size + 1) + j;
+                        const b = i * (size + 1) + j + 1;
+                        const c = (i + 1) * (size + 1) + j;
+                        const d = (i + 1) * (size + 1) + j + 1;
+                        indices.push(a, b, c);
+                        indices.push(b, d, c);
+                    }
+                }
+
+                geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+                geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+                geometry.setIndex(indices);
+                geometry.computeVertexNormals();
+
+                const material = new THREE.MeshPhongMaterial({
+                    vertexColors: true,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.9,
+                    shininess: 40,
+                    specular: new THREE.Color(0x334466),
+                    wireframe: false,
+                    flatShading: false,
+                    polygonOffset: true,
+                    polygonOffsetFactor: 1,
+                    polygonOffsetUnits: 1
+                });
+
+                this.graficaActual = new THREE.Mesh(geometry, material);
+                this.scene.add(this.graficaActual);
+
+                document.getElementById('infoFuncion3D').textContent = `${nombre} | ${formula}`;
+                this.container.style.display = 'block';
+                this.resize();
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        // ===================== INICIALIZAR VISOR =====================
+        function initVisor() {
+            if (!visor3D) {
+                visor3D = new Visor3D('canvas3D');
+            }
+        }
+
+        // ===================== DIBUJAR PLANO DE FONDO =====================
+        function dibujarPlanoFondo() {
+            const canvas = document.getElementById('planoFondo');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const gridSize = 50;
+            ctx.strokeStyle = 'rgba(79, 172, 254, 0.04)';
+            ctx.lineWidth = 1;
+
+            for (let x = 0; x <= canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+
+            for (let y = 0; y <= canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = 'rgba(79, 172, 254, 0.1)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height / 2);
+            ctx.lineTo(canvas.width, canvas.height / 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+        }
+
+        // ===================== FUNCIONES DEL JUEGO =====================
+        function iniciarJuego(dificultad) {
+            document.getElementById('menuInicial').style.display = 'none';
+            document.getElementById('juego').style.display = 'block';
+            document.getElementById('menuPausa').classList.remove('active');
+            document.getElementById('toast').style.display = 'none';
+            cerrarGrafica();
+
+            estadoJuego.dificultad = dificultad;
+            estadoJuego.puntos = 0;
+            estadoJuego.tiempo = 0;
+            estadoJuego.intentos = 0;
+            estadoJuego.emparejadas = 0;
+            estadoJuego.pausado = false;
+            estadoJuego.juegoActivo = true;
+            estadoJuego.seleccionadas = [];
+            estadoJuego.esperando = false;
+
+            document.getElementById('modoDisplay').textContent = dificultad === 'normal' ? 'Normal' : 'Extremo';
+
+            generarCartas();
+            renderizarCartas();
+            iniciarTimer();
+            actualizarUI();
+            dibujarPlanoFondo();
+            initVisor();
+        }
+
+        function generarCartas() {
+            let cartas = [];
+            const numFunciones = estadoJuego.dificultad === 'normal' ? 6 : 8;
+            const seleccionadas = FUNCIONES.slice(0, numFunciones);
+
+            seleccionadas.forEach((func, index) => {
+                if (estadoJuego.dificultad === 'normal') {
+                    cartas.push({
+                        id: `f-${index}`,
+                        grupo: index,
+                        tipo: 'formula',
+                        contenido: func.formula,
+                        funcion: func,
+                        volteada: false,
+                        emparejada: false
+                    });
+                    cartas.push({
+                        id: `i-${index}`,
+                        grupo: index,
+                        tipo: 'imagen',
+                        contenido: '📐',
+                        funcion: func,
+                        volteada: false,
+                        emparejada: false
+                    });
+                } else {
+                    cartas.push({
+                        id: `n-${index}`,
+                        grupo: index,
+                        tipo: 'nombre',
+                        contenido: func.nombre,
+                        funcion: func,
+                        volteada: false,
+                        emparejada: false
+                    });
+                    cartas.push({
+                        id: `f-${index}`,
+                        grupo: index,
+                        tipo: 'formula',
+                        contenido: func.formula,
+                        funcion: func,
+                        volteada: false,
+                        emparejada: false
+                    });
+                    cartas.push({
+                        id: `i-${index}`,
+                        grupo: index,
+                        tipo: 'imagen',
+                        contenido: '📐',
+                        funcion: func,
+                        volteada: false,
+                        emparejada: false
+                    });
+                }
+            });
+
+            // Mezclar Fisher-Yates
+            for (let i = cartas.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cartas[i], cartas[j]] = [cartas[j], cartas[i]];
+            }
+
+            estadoJuego.cartas = cartas;
+            estadoJuego.totalParejas = seleccionadas.length;
+            estadoJuego.emparejadas = 0;
+        }
+
+        function renderizarCartas() {
+            const contenedor = document.getElementById('contenedorCartas');
+            contenedor.innerHTML = '';
+            cartasElementos = [];
+
+            const total = estadoJuego.cartas.length;
+            let columnas = 4;
+            if (total <= 6) columnas = 3;
+            else if (total <= 12) columnas = 4;
+            else if (total <= 20) columnas = 5;
+            else columnas = 6;
+
+            contenedor.style.gridTemplateColumns = `repeat(${columnas}, 1fr)`;
+
+            estadoJuego.cartas.forEach((carta, index) => {
+                const div = document.createElement('div');
+                div.className = 'carta';
+                div.dataset.index = index;
+                div.dataset.grupo = carta.grupo;
+
+                const frente = document.createElement('div');
+                frente.className = 'cara frente';
+                const iconMap = { nombre: '📝', formula: '📐', imagen: '📊' };
+                const labelMap = { nombre: 'Nombre', formula: 'Fórmula', imagen: 'Superficie 3D' };
+                frente.innerHTML = `
+                    <div class="icono">${iconMap[carta.tipo] || '📐'}</div>
+                    <div class="texto">${labelMap[carta.tipo] || ''}</div>
+                `;
+
+                const trasera = document.createElement('div');
+                trasera.className = 'cara trasera';
+                
+                if (carta.tipo === 'nombre') {
+                    trasera.innerHTML = `
+                        <div class="nombre">${carta.contenido}</div>
+                        <div class="tipo">${carta.funcion.tipo}</div>
+                        <button class="btn-ver" onclick="event.stopPropagation(); verGrafica(${index})">🔍 Ver</button>
+                    `;
+                } else if (carta.tipo === 'formula') {
+                    trasera.innerHTML = `
+                        <div class="formula">${carta.contenido}</div>
+                        <div class="tipo">${carta.funcion.tipo}</div>
+                        <button class="btn-ver" onclick="event.stopPropagation(); verGrafica(${index})">🔍 Ver</button>
+                    `;
+                } else {
+                    trasera.innerHTML = `
+                        <div style="font-size:2.8rem; margin-bottom:8px;">📐</div>
+                        <div class="tipo">${carta.funcion.tipo}</div>
+                        <button class="btn-ver" onclick="event.stopPropagation(); verGrafica(${index})">🔍 Ver</button>
+                    `;
+                }
+
+                div.appendChild(frente);
+                div.appendChild(trasera);
+
+                div.addEventListener('click', () => manejarClickCarta(index));
+
+                contenedor.appendChild(div);
+                cartasElementos.push(div);
+
+                if (carta.volteada) div.classList.add('volteada');
+                if (carta.emparejada) div.classList.add('emparejada');
+            });
+        }
+
+        function verGrafica(index) {
+            const carta = estadoJuego.cartas[index];
+            if (carta.funcion && visor3D) {
+                visor3D.mostrarFuncion(carta.funcion);
+            }
+        }
+
+        function cerrarGrafica() {
+            const visor = document.getElementById('visor3D');
+            visor.style.display = 'none';
+            document.getElementById('infoFuncion3D').textContent = 'Selecciona una carta para ver su gráfica 3D';
+        }
+
+        function manejarClickCarta(index) {
+            if (estadoJuego.pausado || !estadoJuego.juegoActivo || estadoJuego.esperando) return;
+
+            const carta = estadoJuego.cartas[index];
+            if (carta.emparejada || carta.volteada) return;
+
+            const cantidadEsperada = estadoJuego.dificultad === 'normal' ? 2 : 3;
+            if (estadoJuego.seleccionadas.length >= cantidadEsperada) return;
+
+            // Mostrar gráfica automáticamente al voltear carta de tipo imagen
+            if (carta.tipo === 'imagen' && visor3D) {
+                visor3D.mostrarFuncion(carta.funcion);
+                document.getElementById('visor3D').style.display = 'block';
+            }
+
+            carta.volteada = true;
+            cartasElementos[index].classList.add('volteada');
+            estadoJuego.seleccionadas.push(index);
+
+            if (estadoJuego.seleccionadas.length < cantidadEsperada) {
+                actualizarUI();
+                return;
+            }
+
+            estadoJuego.esperando = true;
+            const seleccionActual = [...estadoJuego.seleccionadas];
+            const grupos = seleccionActual.map(i => estadoJuego.cartas[i].grupo);
+            const todasCorrectas = grupos.every(g => g === grupos[0]);
+
+            estadoJuego.intentos++;
+
+            if (todasCorrectas) {
+                seleccionActual.forEach(idx => {
+                    estadoJuego.cartas[idx].emparejada = true;
+                    estadoJuego.cartas[idx].volteada = true;
+                    cartasElementos[idx].classList.add('emparejada', 'volteada');
+                });
+
+                estadoJuego.emparejadas++;
+                const tiempoBonus = Math.max(0, 200 - estadoJuego.tiempo * 2);
+                const puntosGanados = 100 + Math.floor(tiempoBonus);
+                estadoJuego.puntos += puntosGanados;
+
+                estadoJuego.seleccionadas = [];
+                estadoJuego.esperando = false;
+                actualizarUI();
+
+                if (estadoJuego.emparejadas === estadoJuego.totalParejas) {
+                    clearInterval(estadoJuego.timerInterval);
+                    setTimeout(() => mostrarCompletado(), 500);
+                }
+            } else {
+                setTimeout(() => {
+                    seleccionActual.forEach(idx => {
+                        if (!estadoJuego.cartas[idx].emparejada) {
+                            estadoJuego.cartas[idx].volteada = false;
+                            cartasElementos[idx].classList.remove('volteada');
+                        }
+                    });
+                    estadoJuego.seleccionadas = [];
+                    estadoJuego.esperando = false;
+                    actualizarUI();
+                }, 800);
+                actualizarUI();
+            }
+        }
+
+        function mostrarCompletado() {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastEmoji').textContent = '🎉';
+            document.getElementById('toastTitle').textContent = '¡Completaste el juego!';
+            document.getElementById('toastSub').textContent = 
+                `⏱️ ${estadoJuego.tiempo}s  •  ⭐ ${estadoJuego.puntos} pts  •  🎯 ${estadoJuego.intentos} intentos`;
+            toast.style.display = 'block';
+        }
+
+        // ===================== TIMER Y UI =====================
+        function iniciarTimer() {
+            if (estadoJuego.timerInterval) clearInterval(estadoJuego.timerInterval);
+            estadoJuego.timerInterval = setInterval(() => {
+                if (!estadoJuego.pausado && estadoJuego.juegoActivo) {
+                    estadoJuego.tiempo++;
+                    actualizarUI();
+                }
+            }, 1000);
+        }
+
+        function actualizarUI() {
+            const segundos = estadoJuego.tiempo;
+            const minutos = Math.floor(segundos / 60);
+            const segs = segundos % 60;
+            document.getElementById('timerDisplay').textContent = 
+                `${String(minutos).padStart(2, '0')}:${String(segs).padStart(2, '0')}`;
+            document.getElementById('puntosDisplay').textContent = estadoJuego.puntos;
+            document.getElementById('parejasDisplay').textContent =
+                `${estadoJuego.emparejadas}/${estadoJuego.totalParejas}`;
+            document.getElementById('intentosDisplay').textContent = estadoJuego.intentos;
+        }
+
+        // ===================== CONTROLES =====================
+        function pausarJuego() {
+            if (!estadoJuego.juegoActivo) return;
+            estadoJuego.pausado = true;
+            document.getElementById('menuPausa').classList.add('active');
+        }
+
+        function reanudarJuego() {
+            estadoJuego.pausado = false;
+            document.getElementById('menuPausa').classList.remove('active');
+        }
+
+        function reiniciarNivel() {
+            if (estadoJuego.timerInterval) clearInterval(estadoJuego.timerInterval);
+            document.getElementById('menuPausa').classList.remove('active');
+            document.getElementById('toast').style.display = 'none';
+            cerrarGrafica();
+            iniciarJuego(estadoJuego.dificultad);
+        }
+
+        function volverInicio() {
+            if (estadoJuego.timerInterval) clearInterval(estadoJuego.timerInterval);
+            estadoJuego.juegoActivo = false;
+            estadoJuego.pausado = false;
+            estadoJuego.esperando = false;
+            document.getElementById('juego').style.display = 'none';
+            document.getElementById('menuInicial').style.display = 'flex';
+            document.getElementById('menuPausa').classList.remove('active');
+            document.getElementById('toast').style.display = 'none';
+            cerrarGrafica();
+            if (visor3D) {
+                visor3D.container.style.display = 'none';
+            }
+            estadoJuego.seleccionadas = [];
+        }
+
+        // ===================== INICIO =====================
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && estadoJuego.juegoActivo) {
+                const visorVisible = document.getElementById('visor3D').style.display === 'block';
+                if (visorVisible) {
+                    cerrarGrafica();
+                    return;
+                }
+                if (estadoJuego.pausado) {
+                    reanudarJuego();
+                } else {
+                    pausarJuego();
+                }
+            }
+        });
+
+        dibujarPlanoFondo();
+        window.addEventListener('resize', dibujarPlanoFondo);
+
+        console.log('📐 MathCards 3D - Cálculo Multivariable');
+        console.log('🎮 Juego de memoria con visualización 3D interactiva');
+        console.log('📚 Funciones: Paraboloide, Silla, Onda, Pirámide, Gaussiana, Cilindro, Onda Circular, Rosenbrock');
+    </script>
+</body>
+</html>
